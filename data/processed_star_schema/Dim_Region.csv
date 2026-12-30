@@ -1,0 +1,5 @@
+"RegionKey","RegionCode","RegionName","MarketTier","Country","Currency"
+"1","REG-NA","North America","Tier 1","USA / Canada","USD"
+"2","REG-EMEA","EMEA","Tier 1","UK / Germany / France","USD"
+"3","REG-APAC","APAC","Tier 2","Singapore / India / Japan","USD"
+"4","REG-LATAM","LATAM","Tier 3","Brazil / Mexico","USD"

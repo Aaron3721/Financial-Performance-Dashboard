@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise Financial Performance Analytics | Interactive Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- TOP BRAND & CONTROLS HEADER -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow-md">
+    <!-- Row 1: Brand & Actions -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/20">
+          FP
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-white tracking-tight">Financial Performance Analytics</h1>
+            <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">
+              Live Star Schema
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">Blackbucks Internship | Production Financial Data Marts & BI System</p>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Strip -->
+      <div class="hidden lg:flex items-center gap-4 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-medium">Filtered Rev:</span>
+          <span id="top-rev" class="font-bold text-white ml-1 font-mono">$26.92M</span>
+          <span id="top-rev-var" class="ml-1 text-emerald-400 font-semibold">+3.50%</span>
+        </div>
+        <div class="w-px h-4 bg-slate-800"></div>
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-medium">Gross Margin:</span>
+          <span id="top-margin" class="font-bold text-emerald-400 ml-1 font-mono">81.46%</span>
+        </div>
+        <div class="w-px h-4 bg-slate-800"></div>
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-medium">EBIT:</span>
+          <span id="top-ebit" class="font-bold text-purple-400 ml-1 font-mono">$6.75M</span>
+        </div>
+        <div class="w-px h-4 bg-slate-800"></div>
+        <div>
+          <span class="text-slate-400 text-[10px] uppercase font-medium">Net Profit:</span>
+          <span id="top-net" class="font-bold text-white ml-1 font-mono">$5.23M</span>
+          <span id="top-net-margin" class="text-slate-400 ml-0.5">(19.45%)</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button id="btn-export-csv" class="px-2.5 py-1.5 rounded text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition" title="Export Current View to CSV">
+          <span>⬇️</span>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+        <button id="btn-theme-toggle" class="p-1.5 rounded text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Toggle Dark/Light Mode">
+          🌓
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Multidimensional Slicer Bar -->
+    <div class="bg-slate-950/90 border-t border-slate-800/80 px-4 sm:px-6 lg:px-8 py-2">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center gap-2.5 text-xs">
+        <span class="text-slate-400 font-semibold text-[11px] uppercase tracking-wider flex items-center gap-1">
+          <span>🔍</span> Slicers:
+        </span>
+
+        <!-- Year Slicer -->
+        <div class="flex items-center gap-1">
+          <label for="filter-year" class="text-slate-400 text-[11px]">Year:</label>
+          <select id="filter-year" class="bg-slate-900 border border-slate-700 text-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none">
+            <option value="all">All Years (2023-2025)</option>
+            <option value="2023">FY 2023</option>
+            <option value="2024">FY 2024</option>
+            <option value="2025">FY 2025</option>
+          </select>
+        </div>
+
+        <!-- Quarter Slicer -->
+        <div class="flex items-center gap-1">
+          <label for="filter-quarter" class="text-slate-400 text-[11px]">Quarter:</label>
+          <select id="filter-quarter" class="bg-slate-900 border border-slate-700 text-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none">
+            <option value="all">All Quarters</option>
+            <option value="Q1">Q1</option>
+            <option value="Q2">Q2</option>
+            <option value="Q3">Q3</option>
+            <option value="Q4">Q4</option>
+          </select>
+        </div>
+
+        <!-- Region Slicer -->
+        <div class="flex items-center gap-1">
+          <label for="filter-region" class="text-slate-400 text-[11px]">Region:</label>
+          <select id="filter-region" class="bg-slate-900 border border-slate-700 text-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none">
+            <option value="all">All Regions (Global)</option>
+            <option value="1">North America (REG-NA)</option>
+            <option value="2">EMEA (REG-EMEA)</option>
+            <option value="3">APAC (REG-APAC)</option>
+            <option value="4">LATAM (REG-LATAM)</option>
+          </select>
+        </div>
+
+        <!-- Department Slicer -->
+        <div class="flex items-center gap-1">
+          <label for="filter-department" class="text-slate-400 text-[11px]">Department:</label>
+          <select id="filter-department" class="bg-slate-900 border border-slate-700 text-slate-200 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none">
+            <option value="all">All Departments</option>
+            <option value="1">Engineering & Product</option>
+            <option value="2">Sales & Biz Dev</option>
+            <option value="3">Marketing & Growth</option>
+            <option value="4">Customer Success</option>
+            <option value="5">Finance & Legal</option>
+            <option value="6">HR & Operations</option>
+          </select>
+        </div>
+
+        <!-- Reset Button -->
+        <button id="btn-reset-filters" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition ml-auto text-[11px]">
+          Reset Slicers ↺
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTAINER WITH SIDEBAR & CONTENT TABS -->
+  <!-- ===================================================================== -->
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row gap-5">
+    
+    <!-- LEFT SIDEBAR: REPORT NAVIGATION -->
+    <aside class="w-full md:w-64 shrink-0 space-y-1">
+      <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider px-3 pb-1">
+        Analytical Reports
+      </div>
+
+      <nav class="space-y-1">
+        <button class="nav-tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition" data-target="tab-exec">
+          <span class="text-sm">📊</span>
+          <span>1. Executive Summary</span>
+        </button>
+
+        <button class="nav-tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition" data-target="tab-revenue">
+          <span class="text-sm">📈</span>
+          <span>2. Revenue & Margins</span>
+        </button>
+
+        <button class="nav-tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition" data-target="tab-opex">
+          <span class="text-sm">📉</span>
+          <span>3. OPEX & Cost Centers</span>
+        </button>
+
+        <button class="nav-tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition" data-target="tab-cashflow">
+          <span class="text-sm">💰</span>
+          <span>4. Cash Flow & Liquidity</span>
+        </button>
+
+        <button class="nav-tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition" data-target="tab-variance">
+          <span class="text-sm">⚖️</span>
+          <span>5. Variance & Waterfall</span>
+        </button>
+
+        <div class="pt-3 text-[10px] uppercase font-bold text-slate-400 tracking-wider px-3 pb-1">
+          Data & Pipeline Tools
+        </div>
+
+        <button class="nav-tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition" data-target="tab-explorer">
+          <span class="text-sm">🗄️</span>
+          <span>6. Data Explorer</span>
+        </button>
+
+        <button class="nav-tab-btn w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition" data-target="tab-auditor">
+          <span class="text-sm">⚙️</span>
+          <span>7. ETL & Pipeline Audit</span>
+        </button>
+      </nav>
+
+      <!-- Architecture Card -->
+      <div class="mt-6 bg-slate-900 border border-slate-800 rounded-lg p-3 text-[11px] space-y-1.5 text-slate-400">
+        <div class="font-bold text-white flex items-center gap-1.5">
+          <span>🏛️</span> Kimball Star Schema
+        </div>
+        <div>• <b>Fact_Financials</b>: 2,448 rows</div>
+        <div>• <b>Fact_CashFlow</b>: 108 rows</div>
+        <div>• <b>Dimensions</b>: Date, Account, Department, Region</div>
+        <div class="text-[10px] text-emerald-400 pt-1 border-t border-slate-800">
+          Client-Side Reactive Engine (<2ms)
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTENT AREA -->
+    <main class="flex-1 min-w-0 space-y-4">
+
+      <!-- =================================================================== -->
+      <!-- TAB 1: EXECUTIVE FINANCIAL SUMMARY -->
+      <!-- =================================================================== -->
+      <section id="tab-exec" class="tab-view space-y-4">
+        <!-- Title Banner -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Executive Financial Summary</h2>
+            <p class="text-xs text-slate-400">C-Suite high-level performance, profitability margins, and cost distribution</p>
+          </div>
+          <span class="text-xs bg-slate-900 border border-slate-800 px-3 py-1 rounded-full text-slate-300">
+            Page 1 of 5
+          </span>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Card 1: Revenue -->
+          <div class="bg-slate-900 border-l-4 border-emerald-500 rounded-lg p-3.5 border border-slate-800/80 shadow">
+            <div class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Gross Revenue</div>
+            <div id="p1-rev-val" class="text-2xl font-extrabold text-white mt-1 font-mono">$26.92M</div>
+            <div class="flex items-center justify-between text-xs mt-2 text-slate-400">
+              <span id="p1-rev-tar">Target: $26.00M</span>
+              <span id="p1-rev-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded border bg-emerald-950 text-emerald-400 border-emerald-800">+3.50% ▲</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Gross Margin -->
+          <div class="bg-slate-900 border-l-4 border-blue-500 rounded-lg p-3.5 border border-slate-800/80 shadow">
+            <div class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Gross Margin %</div>
+            <div id="p1-gm-val" class="text-2xl font-extrabold text-white mt-1 font-mono">81.46%</div>
+            <div class="flex items-center justify-between text-xs mt-2 text-slate-400">
+              <span id="p1-gm-profit" class="text-blue-400 font-medium">Profit: $21.93M</span>
+              <span id="p1-gm-cogs">COGS: $4.99M</span>
+            </div>
+          </div>
+
+          <!-- Card 3: EBIT -->
+          <div class="bg-slate-900 border-l-4 border-purple-500 rounded-lg p-3.5 border border-slate-800/80 shadow">
+            <div class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Operating Profit (EBIT)</div>
+            <div id="p1-ebit-val" class="text-2xl font-extrabold text-white mt-1 font-mono">$6.75M</div>
+            <div class="flex items-center justify-between text-xs mt-2 text-slate-400">
+              <span id="p1-ebit-margin" class="text-purple-400 font-medium">Margin: 25.08%</span>
+              <span id="p1-ebit-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded border bg-purple-950 text-purple-400 border-purple-800">+3.2% vs Plan</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Net Profit -->
+          <div class="bg-slate-900 border-l-4 border-amber-500 rounded-lg p-3.5 border border-slate-800/80 shadow">
+            <div class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Net Profit (PAT)</div>
+            <div id="p1-net-val" class="text-2xl font-extrabold text-white mt-1 font-mono">$5.23M</div>
+            <div class="flex items-center justify-between text-xs mt-2 text-slate-400">
+              <span id="p1-net-margin" class="text-amber-400 font-medium">Net Margin: 19.45%</span>
+              <span id="p1-net-tax">Tax: $1.52M</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Row: Monthly Line Chart & Donut Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Monthly Line Chart (2 Cols) -->
+          <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Revenue vs. Expenses Monthly Trajectory</h3>
+              <span class="text-[10px] text-slate-400">36 Months Timeline</span>
+            </div>
+            <div class="h-64 w-full">
+              <canvas id="p1-chart-line"></canvas>
+            </div>
+          </div>
+
+          <!-- OPEX Donut Chart (1 Col) -->
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Expense Breakdown by Category</h3>
+              <span class="text-[10px] text-slate-400">OPEX $15.18M</span>
+            </div>
+            <div class="h-52 w-full flex items-center justify-center">
+              <canvas id="p1-chart-donut"></canvas>
+            </div>
+            <div class="text-[11px] text-center text-slate-400 pt-1 border-t border-slate-800">
+              R&D (Engineering) represents <b class="text-blue-400">37.8%</b> of operational expenditures.
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Budget vs Actual by Department Bar -->
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Budget vs. Actual Spend by Department</h3>
+            <span class="text-[10px] text-slate-400">Blue: Actual | Gray: Budget Baseline</span>
+          </div>
+          <div class="h-56 w-full">
+            <canvas id="p1-chart-dept"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 2: REVENUE STREAMS & MARGINS -->
+      <!-- =================================================================== -->
+      <section id="tab-revenue" class="tab-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Revenue Composition & Margin Expansion</h2>
+            <p class="text-xs text-slate-400">Product stream diversification, gross/operating margin evolution, and regional penetration</p>
+          </div>
+          <div class="text-xs bg-slate-900 border border-slate-800 px-3 py-1 rounded text-slate-300">
+            Total Revenue: <b id="p2-total-rev" class="text-emerald-400 font-mono">$26.92M</b>
+          </div>
+        </div>
+
+        <!-- 3 Charts Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Chart 1: Revenue by Product Stream -->
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Revenue by Stream</h3>
+            <div class="h-56 w-full">
+              <canvas id="p2-chart-streams"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 2: Margin Trajectory -->
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Quarterly Margin Trajectory</h3>
+            <div class="h-56 w-full">
+              <canvas id="p2-chart-margins"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 3: Regional Growth -->
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Annualized YoY Growth by Region</h3>
+            <div class="h-56 w-full">
+              <canvas id="p2-chart-regional"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Table: Annual Progression -->
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Annual Revenue Progression by Product Stream ($)</h3>
+            <span class="text-[10px] text-slate-400">Audited Financial Marts</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-700 text-slate-400 text-[11px] uppercase tracking-wider">
+                  <th class="py-2 px-3">Product Stream</th>
+                  <th class="py-2 px-3">FY 2023</th>
+                  <th class="py-2 px-3">FY 2024</th>
+                  <th class="py-2 px-3">FY 2025</th>
+                  <th class="py-2 px-3">Cumulative</th>
+                  <th class="py-2 px-3">Share %</th>
+                </tr>
+              </thead>
+              <tbody id="p2-table-body" class="divide-y divide-slate-800 text-slate-300">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 3: OPERATIONAL EXPENSE MANAGEMENT -->
+      <!-- =================================================================== -->
+      <section id="tab-opex" class="tab-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Operational Expense & Cost Center Optimization</h2>
+            <p class="text-xs text-slate-400">Departmental cost attribution, budget variance controls, and overhead ratios</p>
+          </div>
+          <div class="flex gap-2">
+            <span class="text-xs bg-slate-900 border border-slate-800 px-3 py-1 rounded text-slate-300">
+              Total OPEX: <b id="p3-total-opex" class="text-white font-mono">$15.18M</b>
+            </span>
+            <span class="text-xs bg-emerald-950 border border-emerald-800 px-3 py-1 rounded text-emerald-300">
+              OPEX Ratio: <b id="p3-opex-ratio">56.38%</b>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Treemap Simulation (2 Cols) -->
+          <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-3">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Departmental OPEX Treemap Hierarchy</h3>
+            <div class="grid grid-cols-3 grid-rows-2 gap-2 h-56">
+              <!-- Engineering Tile -->
+              <div class="col-span-2 row-span-2 bg-blue-900/60 border border-blue-700/60 rounded-lg p-3 flex flex-col justify-between hover:bg-blue-900/80 transition">
+                <div>
+                  <div class="text-xs font-bold text-blue-200">Engineering & Product (R&D)</div>
+                  <div class="text-[10px] text-blue-300 mt-0.5">Software Engineering, DevOps, Cloud Infrastructure</div>
+                </div>
+                <div>
+                  <div id="p3-tm-eng-val" class="text-xl font-extrabold text-white font-mono">$5.73M</div>
+                  <div class="text-[10px] text-blue-300">37.8% of Total OPEX</div>
+                </div>
+              </div>
+
+              <!-- Marketing Tile -->
+              <div class="bg-purple-900/60 border border-purple-700/60 rounded-lg p-2.5 flex flex-col justify-between hover:bg-purple-900/80 transition">
+                <div>
+                  <div class="text-[11px] font-bold text-purple-200">Marketing & Growth</div>
+                  <div class="text-[9px] text-purple-300">Ad Campaigns & Demand Gen</div>
+                </div>
+                <div id="p3-tm-mkt-val" class="text-sm font-bold text-white font-mono">$3.45M</div>
+              </div>
+
+              <!-- Finance Tile -->
+              <div class="bg-emerald-900/60 border border-emerald-700/60 rounded-lg p-2.5 flex flex-col justify-between hover:bg-emerald-900/80 transition">
+                <div>
+                  <div class="text-[11px] font-bold text-emerald-200">Finance & Legal</div>
+                  <div class="text-[9px] text-emerald-300">Audit, Compliance, G&A</div>
+                </div>
+                <div id="p3-tm-fin-val" class="text-sm font-bold text-white font-mono">$2.90M</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expense Ratios & Gauge (1 Col) -->
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-3 flex flex-col justify-between">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Operating Expense Efficiency Ratios</h3>
+            
+            <div class="flex flex-col items-center justify-center py-2">
+              <div class="relative w-36 h-20 overflow-hidden flex items-end justify-center">
+                <div class="w-36 h-36 rounded-full border-[14px] border-slate-800 border-t-emerald-500 border-r-emerald-500 transform -rotate-45"></div>
+              </div>
+              <div class="text-center mt-1">
+                <div id="p3-gauge-val" class="text-2xl font-black text-emerald-400 font-mono">56.4%</div>
+                <div class="text-[10px] text-slate-400">OPEX / Revenue (Threshold &lt; 60%)</div>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-xs border-t border-slate-800 pt-2 text-slate-300">
+              <div class="flex justify-between">
+                <span>R&D to Revenue:</span>
+                <span id="p3-rd-ratio" class="font-bold text-blue-400 font-mono">21.30%</span>
+              </div>
+              <div class="flex justify-between">
+                <span>S&M to Revenue:</span>
+                <span id="p3-sm-ratio" class="font-bold text-purple-400 font-mono">20.52%</span>
+              </div>
+              <div class="flex justify-between">
+                <span>G&A to Revenue:</span>
+                <span id="p3-ga-ratio" class="font-bold text-emerald-400 font-mono">14.56%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scorecard Table -->
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+          <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Department Operational Expense Scorecard</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-700 text-slate-400 text-[11px] uppercase tracking-wider">
+                  <th class="py-2 px-3">Cost Center</th>
+                  <th class="py-2 px-3">Department Head</th>
+                  <th class="py-2 px-3">Budget Target</th>
+                  <th class="py-2 px-3">Actual Spend</th>
+                  <th class="py-2 px-3">Variance ($)</th>
+                  <th class="py-2 px-3">Variance (%)</th>
+                  <th class="py-2 px-3">Status</th>
+                </tr>
+              </thead>
+              <tbody id="p3-table-body" class="divide-y divide-slate-800 text-slate-300">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 4: CASH FLOW & LIQUIDITY INTELLIGENCE -->
+      <!-- =================================================================== -->
+      <section id="tab-cashflow" class="tab-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Cash Flow & Liquidity Intelligence</h2>
+            <p class="text-xs text-slate-400">Monthly inflows, disbursements, net burn rate, and cumulative liquidity runway</p>
+          </div>
+          <span class="text-xs bg-slate-900 border border-slate-800 px-3 py-1 rounded text-slate-300">
+            Fact_CashFlow (108 Records)
+          </span>
+        </div>
+
+        <!-- 4 Cash Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-slate-900 border-l-4 border-emerald-500 rounded-lg p-3 border border-slate-800 shadow">
+            <div class="text-[10px] text-slate-400 font-semibold uppercase">Total Cash Inflow</div>
+            <div id="p4-inflow" class="text-xl font-extrabold text-white mt-1 font-mono">$26.53M</div>
+            <div class="text-[10px] text-emerald-400 mt-1">Customer billings & collections</div>
+          </div>
+          <div class="bg-slate-900 border-l-4 border-red-500 rounded-lg p-3 border border-slate-800 shadow">
+            <div class="text-[10px] text-slate-400 font-semibold uppercase">Total Cash Outflow</div>
+            <div id="p4-outflow" class="text-xl font-extrabold text-white mt-1 font-mono">$20.99M</div>
+            <div class="text-[10px] text-red-400 mt-1">Payroll, vendors & CapEx</div>
+          </div>
+          <div class="bg-slate-900 border-l-4 border-blue-500 rounded-lg p-3 border border-slate-800 shadow">
+            <div class="text-[10px] text-slate-400 font-semibold uppercase">Net Cash Generated</div>
+            <div id="p4-net" class="text-xl font-extrabold text-white mt-1 font-mono">+$5.54M</div>
+            <div class="text-[10px] text-blue-400 mt-1">Positive free cash flow</div>
+          </div>
+          <div class="bg-slate-900 border-l-4 border-amber-500 rounded-lg p-3 border border-slate-800 shadow">
+            <div class="text-[10px] text-slate-400 font-semibold uppercase">Closing Cash Reserve</div>
+            <div id="p4-reserve" class="text-xl font-extrabold text-white mt-1 font-mono">$7.54M</div>
+            <div class="text-[10px] text-amber-400 mt-1">14.2 months runway</div>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Monthly Movement -->
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Monthly Inflow vs. Outflow Movements</h3>
+            <div class="h-60 w-full">
+              <canvas id="p4-chart-movements"></canvas>
+            </div>
+          </div>
+
+          <!-- Cumulative Area -->
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Cumulative Cash Reserves Trajectory ($M)</h3>
+            <div class="h-60 w-full">
+              <canvas id="p4-chart-cumulative"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity Breakdown Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Operating Activities</div>
+            <div id="p4-op-net" class="text-lg font-bold text-emerald-400 font-mono mt-1">+$6.82M</div>
+            <div class="text-[10px] text-slate-500">Core business cash generator</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Investing Activities</div>
+            <div id="p4-inv-net" class="text-lg font-bold text-red-400 font-mono mt-1">-$0.85M</div>
+            <div class="text-[10px] text-slate-500">CapEx & server infrastructure</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Financing Activities</div>
+            <div id="p4-fin-net" class="text-lg font-bold text-blue-400 font-mono mt-1">-$0.43M</div>
+            <div class="text-[10px] text-slate-500">Debt service & capital amortization</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 5: FINANCIAL VARIANCE WALKTHROUGH & WATERFALL -->
+      <!-- =================================================================== -->
+      <section id="tab-variance" class="tab-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Financial Variance Walkthrough & Income Statement Waterfall</h2>
+            <p class="text-xs text-slate-400">P&L bridge from Gross Operating Revenue to Net Income with department variance matrix</p>
+          </div>
+          <span class="text-xs bg-slate-900 border border-slate-800 px-3 py-1 rounded text-slate-300">
+            Net Margin: <b>19.45%</b>
+          </span>
+        </div>
+
+        <!-- Waterfall Chart -->
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Income Statement (P&L) Waterfall Bridge ($)</h3>
+            <div class="flex items-center gap-3 text-[10px]">
+              <span class="text-emerald-400">■ Additions</span>
+              <span class="text-red-400">■ Deductions</span>
+              <span class="text-blue-400">■ Subtotals</span>
+            </div>
+          </div>
+          <div class="h-64 w-full">
+            <canvas id="p5-chart-waterfall"></canvas>
+          </div>
+        </div>
+
+        <!-- Department Variance Matrix -->
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Financial Variance Matrix (Conditional Formatting)</h3>
+            <span class="text-[10px] text-slate-400">Green = Favorable | Red/Amber = Overrun</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-700 text-slate-400 text-[11px] uppercase tracking-wider">
+                  <th class="py-2 px-3">Financial Line Item</th>
+                  <th class="py-2 px-3">Actual Amount</th>
+                  <th class="py-2 px-3">Budget Target</th>
+                  <th class="py-2 px-3">Variance ($)</th>
+                  <th class="py-2 px-3">Variance (%)</th>
+                </tr>
+              </thead>
+              <tbody id="p5-matrix-body" class="divide-y divide-slate-800 text-slate-300">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 6: INTERACTIVE DATA EXPLORER -->
+      <!-- =================================================================== -->
+      <section id="tab-explorer" class="tab-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Interactive Data Explorer</h2>
+            <p class="text-xs text-slate-400">Inspect, search, and paginate through underlying Star Schema relational tables</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="explorer-table-select" class="text-xs text-slate-400">Select Table:</label>
+            <select id="explorer-table-select" class="bg-slate-900 border border-slate-700 text-slate-200 rounded px-2.5 py-1 text-xs focus:ring-1 focus:ring-blue-500">
+              <option value="Fact_Financials">Fact_Financials (2,448 rows)</option>
+              <option value="Fact_CashFlow">Fact_CashFlow (108 rows)</option>
+              <option value="Dim_Account">Dim_Account (17 accounts)</option>
+              <option value="Dim_Department">Dim_Department (6 departments)</option>
+              <option value="Dim_Region">Dim_Region (4 regions)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Controls: Search & Pagination -->
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 w-full sm:w-72">
+            <span>🔎</span>
+            <input id="explorer-search" type="text" placeholder="Search records..." class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs">
+          </div>
+
+          <div class="flex items-center gap-3 text-slate-400">
+            <span id="explorer-count-info">Loading records...</span>
+            <div class="flex items-center gap-1">
+              <button id="explorer-prev" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Prev</button>
+              <span id="explorer-page-info" class="px-2 font-mono text-slate-300">Page 1</span>
+              <button id="explorer-next" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Next</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Table Display -->
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead id="explorer-table-head">
+              <!-- Injected via JS -->
+            </thead>
+            <tbody id="explorer-table-body">
+              <!-- Injected via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 7: PYTHON ETL & PIPELINE AUDITOR -->
+      <!-- =================================================================== -->
+      <section id="tab-auditor" class="tab-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Python ETL & Pipeline Quality Auditor</h2>
+            <p class="text-xs text-slate-400">Execution logs, raw data profiling, null/duplicate checks, and data warehouse integrity verification</p>
+          </div>
+          <span class="text-xs bg-slate-900 border border-slate-800 px-3 py-1 rounded font-mono text-emerald-400">
+            Audit Status: 100% Passed (0 Errors)
+          </span>
+        </div>
+
+        <!-- Terminal Output View -->
+        <div class="rounded-lg border border-slate-700 bg-slate-950 font-mono text-xs overflow-hidden shadow-2xl">
+          <div class="bg-slate-900 px-3 py-2 border-b border-slate-800 flex items-center justify-between text-slate-400 text-[11px]">
+            <div class="flex items-center gap-2">
+              <div class="flex gap-1.5">
+                <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+                <div class="w-3 h-3 rounded-full bg-green-500/80"></div>
+              </div>
+              <span class="ml-2 font-semibold text-slate-300">bash - python scripts/etl_pipeline.py</span>
+            </div>
+            <span>Python 3.11.4 | Pandas 2.2.0 | SQLite 3.42.0</span>
+          </div>
+
+          <div class="p-4 space-y-2 text-[11px] leading-relaxed overflow-x-auto text-slate-300">
+            <div class="text-cyan-400 font-bold">$ python scripts/etl_pipeline.py --profile --audit --export</div>
+            <div class="text-slate-500">================================================================================</div>
+            <div class="text-emerald-400 font-bold">FINANCIAL DATA PIPELINE: INGESTION, PROFILING & STAR SCHEMA ETL</div>
+            <div class="text-slate-500">================================================================================</div>
+            
+            <div class="text-yellow-400 font-bold">>>> [1/5] Ingesting Raw Operational Sources...</div>
+            <div class="pl-4 text-slate-300">• General Ledger Journal Dumps : data/raw/raw_general_ledger.csv (<span class="text-white font-bold">4,896</span> rows, 10 cols)</div>
+            <div class="pl-4 text-slate-300">• Departmental Budget Plans     : data/raw/raw_budgets.csv (<span class="text-white font-bold">2,448</span> rows, 7 cols)</div>
+            <div class="pl-4 text-slate-300">• Cash Flow Movement Statements : data/raw/raw_cashflow.csv (<span class="text-white font-bold">108</span> rows, 7 cols)</div>
+
+            <div class="text-yellow-400 font-bold pt-1">>>> [2/5] Raw Dataset Quality Audit (Before Cleaning):</div>
+            <div class="bg-slate-900/90 rounded p-2.5 border border-slate-800 space-y-1">
+              <div class="text-slate-400">--- NULL VALUES CHECK (Before Cleaning) ---</div>
+              <div class="grid grid-cols-2 gap-2 text-slate-300">
+                <div>TransactionID:   0 nulls (0.00%)</div>
+                <div>PostingDate:     0 nulls (0.00%)</div>
+                <div>AccountCode:     0 nulls (0.00%)</div>
+                <div>DepartmentCode:  0 nulls (0.00%)</div>
+                <div>RegionCode:      0 nulls (0.00%)</div>
+                <div>Amount:          0 nulls (0.00%)</div>
+                <div>TransactionType: 0 nulls (0.00%)</div>
+                <div>Description:     0 nulls (0.00%)</div>
+              </div>
+              <div class="text-slate-400 pt-1">--- DUPLICATE ROWS CHECK ---</div>
+              <div class="text-slate-300">Exact duplicate rows found in GL: <span class="text-emerald-400 font-bold">0</span> | Duplicate Budget keys: <span class="text-emerald-400 font-bold">0</span></div>
+              <div class="text-slate-300">Total Raw Ingested Records: <span class="text-cyan-400 font-bold">7,452 rows</span></div>
+            </div>
+
+            <div class="text-yellow-400 font-bold pt-1">>>> [3/5] Applying Cleansing & Normalization Rules:</div>
+            <div class="pl-4 text-slate-300">✓ Converted PostingDate to ISO-8601 datetime format</div>
+            <div class="pl-4 text-slate-300">✓ Generated surrogate DateKey integer format (YYYYMM15)</div>
+            <div class="pl-4 text-slate-300">✓ Stripped trailing whitespaces on AccountCode, DepartmentCode, RegionCode</div>
+            <div class="pl-4 text-slate-300">✓ Validated debit/credit parity ($26.92M Credit Revenue vs $20.16M Debit Expenses)</div>
+            <div class="pl-4 text-slate-300">✓ Mapped foreign keys to dimensional surrogate keys (100001 - 102448)</div>
+
+            <div class="text-yellow-400 font-bold pt-1">>>> [4/5] Transformed Star Schema Marts (After Cleaning):</div>
+            <table class="w-full text-left border-collapse text-slate-300 my-1">
+              <thead>
+                <tr class="border-b border-slate-700 text-slate-400">
+                  <th class="py-1">Table Name</th>
+                  <th class="py-1">Type</th>
+                  <th class="py-1">Pre-Clean Rows</th>
+                  <th class="py-1">Post-Clean Rows</th>
+                  <th class="py-1">Null Count</th>
+                  <th class="py-1">Duplicates</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                <tr><td class="text-cyan-300 py-0.5">Dim_Date</td><td>Dimension</td><td>1,096</td><td class="text-emerald-400 font-bold">1,096</td><td>0</td><td>0</td></tr>
+                <tr><td class="text-cyan-300 py-0.5">Dim_Account</td><td>Dimension</td><td>17</td><td class="text-emerald-400 font-bold">17</td><td>0</td><td>0</td></tr>
+                <tr><td class="text-cyan-300 py-0.5">Dim_Department</td><td>Dimension</td><td>6</td><td class="text-emerald-400 font-bold">6</td><td>0</td><td>0</td></tr>
+                <tr><td class="text-cyan-300 py-0.5">Dim_Region</td><td>Dimension</td><td>4</td><td class="text-emerald-400 font-bold">4</td><td>0</td><td>0</td></tr>
+                <tr><td class="text-cyan-300 py-0.5">Fact_Financials</td><td>Fact Table</td><td>4,896 (GL tx)</td><td class="text-emerald-400 font-bold">2,448 (Marts)</td><td>0</td><td>0</td></tr>
+                <tr><td class="text-cyan-300 py-0.5">Fact_CashFlow</td><td>Fact Table</td><td>108 (Raw CF)</td><td class="text-emerald-400 font-bold">108 (Marts)</td><td>0</td><td>0</td></tr>
+              </tbody>
+            </table>
+
+            <div class="text-yellow-400 font-bold pt-1">>>> [5/5] Financial Integrity & Reconciliation Audit:</div>
+            <div class="pl-4 text-slate-300">• Gross Revenue Actual   : <span class="text-emerald-400 font-bold">$26,915,246.04</span> (Budget: $26,003,970.00, Var: +3.50% Favorable)</div>
+            <div class="pl-4 text-slate-300">• Cost of Goods Sold     : <span class="text-slate-200 font-bold">$4,988,927.98</span> (18.54% of Revenue)</div>
+            <div class="pl-4 text-slate-300">• Gross Profit Margin    : <span class="text-emerald-400 font-bold">81.46%</span> ($21,926,318.06)</div>
+            <div class="pl-4 text-slate-300">• Operating Expenses     : <span class="text-slate-200 font-bold">$15,175,169.19</span> (56.38% OPEX-to-Revenue)</div>
+            <div class="pl-4 text-slate-300">• Operating Profit (EBIT): <span class="text-emerald-400 font-bold">$6,751,148.87</span> (25.08% EBIT Margin)</div>
+            <div class="pl-4 text-slate-300">• Net Income             : <span class="text-emerald-400 font-bold">$5,234,359.88</span> (19.45% Net Margin)</div>
+            <div class="text-emerald-400 font-bold pt-1">>>> [SUCCESS] Pipeline executed with 0 errors. SQLite warehouse and CSV marts updated.</div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 border-t border-slate-800 text-slate-400 text-xs py-3 px-4 sm:px-8 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div>Financial Performance Analytics | Blackbucks Business Analytics Internship</div>
+      <div class="flex items-center gap-3">
+        <span>Powered by Kimball Star Schema</span>
+        <span>•</span>
+        <span>Vanilla JS Client-Side Slicing</span>
+        <span>•</span>
+        <span>Chart.js Visualization</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Load Embedded Data Marts & Reactive Application -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

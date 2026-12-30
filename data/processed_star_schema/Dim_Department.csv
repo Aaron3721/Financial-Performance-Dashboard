@@ -1,0 +1,7 @@
+"DepartmentKey","DepartmentCode","DepartmentName","DepartmentHead","CostCenterCode"
+"1","D101","Engineering & Product","Elena Vance","CC-ENG"
+"2","D102","Sales & Biz Dev","Marcus Sterling","CC-SLS"
+"3","D103","Marketing & Growth","Sophia Chen","CC-MKT"
+"4","D104","Customer Success","David Kim","CC-CS"
+"5","D105","Finance & Legal","Rachel Adams","CC-FIN"
+"6","D106","HR & Operations","Carlos Ortiz","CC-OPS"

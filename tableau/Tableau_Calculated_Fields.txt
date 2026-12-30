@@ -1,0 +1,88 @@
+// ==============================================================================
+// Financial Performance Dashboard - Tableau Calculated Fields Library
+// Copy and paste these expressions into Tableau "Create Calculated Field..."
+// ==============================================================================
+
+// 1. Actual Revenue
+// Name: [Actual Revenue]
+SUM(IIF([AccountClass] = 'Revenue', [ActualAmount], 0))
+
+// 2. Budget Revenue
+// Name: [Budget Revenue]
+SUM(IIF([AccountClass] = 'Revenue', [BudgetAmount], 0))
+
+// 3. Actual COGS
+// Name: [Actual COGS]
+SUM(IIF([AccountClass] = 'COGS', [ActualAmount], 0))
+
+// 4. Gross Profit
+// Name: [Gross Profit]
+[Actual Revenue] - [Actual COGS]
+
+// 5. Gross Margin %
+// Name: [Gross Margin %]
+ZN([Gross Profit]) / ZN([Actual Revenue])
+
+// 6. Actual OPEX
+// Name: [Actual OPEX]
+SUM(IIF([AccountClass] = 'OPEX', [ActualAmount], 0))
+
+// 7. Budget OPEX
+// Name: [Budget OPEX]
+SUM(IIF([AccountClass] = 'OPEX', [BudgetAmount], 0))
+
+// 8. Operating Profit (EBIT)
+// Name: [Operating Profit (EBIT)]
+[Gross Profit] - [Actual OPEX]
+
+// 9. Operating Margin %
+// Name: [Operating Margin %]
+ZN([Operating Profit (EBIT)]) / ZN([Actual Revenue])
+
+// 10. Taxes & Other Expenses
+// Name: [Taxes & Other Expenses]
+SUM(IIF([AccountClass] IN ('Tax', 'Other Expense'), [ActualAmount], 0))
+
+// 11. Net Profit
+// Name: [Net Profit]
+[Operating Profit (EBIT)] - [Taxes & Other Expenses]
+
+// 12. Net Profit Margin %
+// Name: [Net Profit Margin %]
+ZN([Net Profit]) / ZN([Actual Revenue])
+
+// 13. Revenue Variance ($)
+// Name: [Revenue Variance $]
+[Actual Revenue] - [Budget Revenue]
+
+// 14. Revenue Variance %
+// Name: [Revenue Variance %]
+([Actual Revenue] - [Budget Revenue]) / NULLIF([Budget Revenue], 0)
+
+// 15. OPEX Variance ($)
+// Name: [OPEX Variance $]
+[Actual OPEX] - [Budget OPEX]
+
+// 16. OPEX Variance %
+// Name: [OPEX Variance %]
+([Actual OPEX] - [Budget OPEX]) / NULLIF([Budget OPEX], 0)
+
+// 17. Budget Variance Alert Status
+// Name: [Budget Status Alert]
+IF [OPEX Variance %] > 0.05 THEN "ALERT: >5% Over Budget"
+ELSEIF [OPEX Variance %] > 0.00 THEN "WARNING: Over Budget"
+ELSE "ON TARGET: Under Budget"
+END
+
+// 18. Level of Detail (LOD) Expression: Fixed Annual Department Spend
+// Name: [LOD_AnnualDepartmentSpend]
+{ FIXED [DepartmentName], [Year] : SUM([ActualAmount]) }
+
+// 19. Operating Cash Flow
+// Name: [Operating Cash Flow]
+SUM(IIF([Category] = 'Operating Activities', [NetCashFlow], 0))
+
+// 20. Net Total Cash Flow
+// Name: [Net Total Cash Flow]
+SUM([NetCashFlow])
+
