@@ -82,9 +82,6 @@ financial-performance-analytics/
   python scripts/etl_pipeline.py
   ```
 
-### 3. Power BI & SQL
-* **Power BI:** Open `powerbi/dashboard.pbix` in Power BI Desktop (measures are in `powerbi/DAX_Measures_Library.dax`).
-* **SQL:** Run `sql/01_create_schema.sql`, `sql/02_etl_staging_to_marts.sql`, and `sql/03_kpi_reporting_queries.sql` on PostgreSQL, MySQL, SQLite, or Snowflake.
 
 ---
 
